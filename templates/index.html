@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Sistema de Fila - Completo</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+    <div class="container">
+        <h1>Painel de Atendimento</h1>
+
+        <div class="add-patient">
+            <input type="text" id="nomeInput" placeholder="Nome do Paciente">
+            <button onclick="adicionarPaciente()" class="btn-add">Gerar Senha</button>
+        </div>
+
+        <div class="dashboard">
+            <div class="column">
+                <h2>Fila de Espera</h2>
+                <div id="listaEspera"></div>
+            </div>
+
+            <div class="column">
+                <h2>Em Atendimento</h2>
+                <div id="listaAtendimento"></div>
+            </div>
+
+            <div class="column">
+                <h2>Finalizados</h2>
+                <div id="listaFinalizados"></div>
+            </div>
+        </div>
+
+        <div>
+            <button onclick="limparFinalizados()" style="font-size: 10px; margin-bottom: 10px;">Limpar
+                Histórico</button>
+        </div>
+    </div>
+
+    <div class="usuario">
+        <span>Bem-vindo, <strong>{{ usuario }}</strong></span>
+        <a class="sair" href="/logout" style="color: #e74c3c; text-decoration: none; font-weight: bold;">Sair</a>
+    </div>
+
+    <script>
+        async function carregarPacientes() {
+            const res = await fetch('/pacientes');
+            const pacientes = await res.json();
+
+            const espera = document.getElementById('listaEspera');
+            const atendimento = document.getElementById('listaAtendimento');
+            const finalizados = document.getElementById('listaFinalizados');
+
+            espera.innerHTML = '';
+            atendimento.innerHTML = '';
+            finalizados.innerHTML = '';
+
+            pacientes.forEach(p => {
+                let botao = '';
+                let classeDestaque = '';
+
+                if (p.status === 'aguardando') {
+                    botao = `<button onclick="alterarStatus(${p.id}, 'atender')" class="btn-start">Atender</button>`;
+                } else if (p.status === 'atendimento') {
+                    botao = `<button onclick="alterarStatus(${p.id}, 'finalizar')" class="btn-finish">Finalizar</button>`;
+                    classeDestaque = 'highlight';
+                }
+
+                const card = `
+                    <div class="card ${classeDestaque} ${p.status === 'finalizado' ? 'done' : ''}">
+                        <div class="info">
+                            <strong>#${p.id.toString().padStart(3, '0')} - ${p.nome}</strong>
+                        </div>
+                        ${botao}
+                    </div>`;
+
+                if (p.status === 'aguardando') espera.innerHTML += card;
+                else if (p.status === 'atendimento') atendimento.innerHTML += card;
+                else finalizados.innerHTML += card;
+            });
+        }
+
+        async function adicionarPaciente() {
+            const nome = document.getElementById('nomeInput').value;
+            if (!nome) return alert("Digite o nome!");
+            await fetch('/adicionar', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ nome })
+            });
+            document.getElementById('nomeInput').value = '';
+            carregarPacientes();
+        }
+
+        async function alterarStatus(id, acao) {
+            await fetch(`/${acao}/${id}`, { method: 'POST' });
+            carregarPacientes();
+        }
+
+        carregarPacientes();
+
+        async function limparFinalizados() {
+            if (confirm("Deseja apagar o histórico de finalizados?")) {
+                await fetch('/limpar', { method: 'POST' });
+                carregarPacientes();
+            }
+        }
+
+    </script>
+</body>
+
+</html>

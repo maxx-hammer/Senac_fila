@@ -1,0 +1,10 @@
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<div class="auth-container">
+    <form method="POST" class="auth-form">
+        <h2>Pré-Cadastro</h2>
+        <input type="text" name="username" placeholder="Escolha um Usuário" required>
+        <input type="password" name="password" placeholder="Crie uma Senha" required>
+        <button type="submit" class="btn-add">Criar Conta</button>
+        <p>Já tem conta? <a href="/login">Fazer Login</a></p>
+    </form>
+</div>
